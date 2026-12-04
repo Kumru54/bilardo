@@ -1,7 +1,9 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
+import {transform as lightningTransform} from 'lightningcss';
 import path from 'path';
+import postcss from 'postcss';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
@@ -9,6 +11,41 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      // Ensure Android 11 TV Stick WebViews (Chrome 83+) can parse all emitted CSS
+      // by unwrapping @layer blocks and down-leveling oklch/modern syntax.
+      {
+        name: 'android11-webview-compat',
+        apply: 'build',
+        generateBundle(_options, bundle) {
+          for (const item of Object.values(bundle)) {
+            if (
+              item.type === 'asset' &&
+              item.fileName.endsWith('.css') &&
+              typeof item.source === 'string'
+            ) {
+              const root = postcss.parse(item.source);
+              root.walkAtRules('layer', (atRule) => {
+                if (atRule.nodes && atRule.nodes.length > 0) {
+                  atRule.replaceWith(atRule.nodes);
+                } else {
+                  atRule.remove();
+                }
+              });
+              const unwrapped = root.toString();
+              const transformed = lightningTransform({
+                filename: item.fileName,
+                code: Buffer.from(unwrapped, 'utf8'),
+                minify: true,
+                targets: {chrome: 80 << 16},
+              });
+              item.source = Buffer.from(transformed.code).toString('utf8');
+            }
+          }
+        },
+        transformIndexHtml(html) {
+          return html.replace(/ crossorigin(?=[\s>])/g, '');
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -28,6 +65,10 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      target: 'chrome80',
+      cssTarget: 'chrome80',
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

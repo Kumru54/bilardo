@@ -26,6 +26,70 @@
       href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Barlow:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        if (typeof globalThis === 'undefined') {
+          window.globalThis = window;
+        }
+        if (!Object.hasOwn) {
+          Object.hasOwn = function (obj, prop) {
+            return Object.prototype.hasOwnProperty.call(Object(obj), prop);
+          };
+        }
+        if (!String.prototype.replaceAll) {
+          String.prototype.replaceAll = function (search, replacement) {
+            var str = String(this);
+            if (search instanceof RegExp) {
+              if (!search.global) throw new TypeError('replaceAll requires global RegExp');
+              return str.replace(search, replacement);
+            }
+            return str.split(String(search)).join(String(replacement));
+          };
+        }
+        if (!Array.prototype.at) {
+          Array.prototype.at = function (n) {
+            n = Math.trunc(n) || 0;
+            if (n < 0) n += this.length;
+            if (n < 0 || n >= this.length) return undefined;
+            return this[n];
+          };
+        }
+        if (!String.prototype.at) {
+          String.prototype.at = function (n) {
+            n = Math.trunc(n) || 0;
+            if (n < 0) n += this.length;
+            if (n < 0 || n >= this.length) return undefined;
+            return this[n];
+          };
+        }
+
+        function showBootError(label, detail) {
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount > 0) return;
+          var box = document.getElementById('boot-error-box');
+          if (!box) {
+            box = document.createElement('div');
+            box.id = 'boot-error-box';
+            box.style.cssText =
+              'position:fixed;inset:0;z-index:99999;background:#05296c;color:#fff;padding:24px;font-family:sans-serif;overflow:auto;';
+            document.body.appendChild(box);
+          }
+          var p = document.createElement('p');
+          p.style.cssText = 'margin:0 0 8px;font-size:14px;color:#fde68a;';
+          p.textContent = label + ': ' + detail;
+          box.appendChild(p);
+        }
+
+        window.addEventListener('error', function (e) {
+          showBootError('JS Hatası', (e && e.message) || 'Bilinmeyen hata');
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+          var reason = e && e.reason;
+          var msg = reason && reason.message ? reason.message : String(reason || '');
+          showBootError('Başlatma Hatası', msg);
+        });
+      })();
+    </script>
   </head>
   <body class="bg-[#05296c] text-white antialiased selection:bg-amber-400 selection:text-slate-950">
     <div id="root"></div>
