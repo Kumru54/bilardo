@@ -36,7 +36,7 @@ export default defineConfig(() => {
                 filename: item.fileName,
                 code: Buffer.from(unwrapped, 'utf8'),
                 minify: true,
-                targets: {chrome: 80 << 16},
+                targets: {chrome: 61 << 16},
               });
               item.source = Buffer.from(transformed.code).toString('utf8');
             }
@@ -66,8 +66,8 @@ export default defineConfig(() => {
       },
     ],
     build: {
-      target: 'chrome80',
-      cssTarget: 'chrome80',
+      target: 'chrome67',
+      cssTarget: 'chrome67',
     },
     resolve: {
       alias: {
